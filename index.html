@@ -1,0 +1,296 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Book Cover Studio — Andy Lyon</title>
+<meta name="description" content="Photo, title and author in — front cover, spine, back cover with blurb and barcode, and a combined print wrap out. Genre styles, PNG export.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&family=Playfair+Display:wght@600;800&family=Cinzel:wght@600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#050911;--cy:#00f0ff;--or:#ffaa00;--tx:#dff6ff;--mut:#8fb8c9;--panel:rgba(7,17,30,.92);--line:rgba(0,240,255,.35)}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:Rajdhani,system-ui,sans-serif;overflow:hidden}
+body{background-image:linear-gradient(rgba(0,240,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(0,240,255,.05) 1px,transparent 1px);background-size:28px 28px}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(0,0,0,.14) 3px 4px);z-index:40}
+#stage{position:fixed;inset:0 0 64px 0;display:flex;align-items:center;justify-content:center;padding:62px 12px 12px}
+#book{max-width:min(96vw,860px);max-height:100%;filter:drop-shadow(0 18px 44px rgba(0,0,0,.65)) drop-shadow(0 0 26px rgba(0,240,255,.12))}
+header{position:fixed;top:0;left:0;right:0;padding:10px 14px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:5;text-shadow:0 2px 10px #000}
+h1{font-family:Orbitron,sans-serif;font-size:clamp(17px,4.2vw,27px);margin:0;letter-spacing:.07em;color:#fff}h1 b{color:var(--cy)}
+.sub{font-family:"Share Tech Mono",monospace;font-size:11px;color:var(--or);letter-spacing:.14em;text-transform:uppercase;margin-top:2px}
+.mono{font-family:"Share Tech Mono",monospace;font-size:11.5px;color:var(--mut)}
+#hud{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:10;background:var(--panel);border:1px solid var(--line);clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px));backdrop-filter:blur(10px);max-width:1020px;margin:auto}
+.bar{display:flex;gap:6px;padding:8px;align-items:center;flex-wrap:wrap}
+button,select,input[type=text],textarea{border:1px solid var(--line);background:rgba(0,240,255,.07);color:var(--tx);font-family:Rajdhani,sans-serif;font-weight:700;font-size:15px;cursor:pointer}
+button,select{min-height:44px;padding:0 12px;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,9px 100%,0 calc(100% - 9px))}
+button:active,button.on{background:var(--cy);color:#02141a}
+button.warn{border-color:rgba(255,170,0,.6);color:var(--or)}button.warn:active{background:var(--or);color:#1a1000}
+.sp{flex:1}
+#panel{display:none;border-top:1px solid rgba(0,240,255,.18);padding:10px 12px 12px;max-height:52vh;overflow:auto}
+#hud.open #panel{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px 16px}
+label{display:block;font-family:"Share Tech Mono",monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin-bottom:3px}
+label output{color:var(--or);float:right}
+input[type=text],textarea,select{width:100%;padding:10px 11px;cursor:auto;font-weight:600}
+textarea{min-height:74px;resize:vertical;line-height:1.4}
+input[type=range]{width:100%;height:32px;accent-color:var(--cy);margin:0}
+input[type=color]{width:100%;height:44px;border:1px solid var(--line);background:none;padding:2px;cursor:pointer}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center}
+#toast{position:fixed;top:64px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--or);color:var(--or);font-family:"Share Tech Mono",monospace;font-size:12.5px;padding:9px 14px;z-index:30;display:none;max-width:92vw;text-align:center}
+.tabs{display:flex;gap:4px}.tabs button{padding:0 10px}
+</style></head><body>
+<header><div><h1>BOOK COVER <b>STUDIO</b></h1><div class="sub">SiOV // Front · Spine · Back · Print Wrap</div></div><div class="mono" id="stat">1200×1800</div></header>
+<div id="stage"><canvas id="book" width="1200" height="1800"></canvas></div>
+<div id="toast"></div>
+<div id="hud">
+ <div class="bar">
+  <button id="bPhoto">⬆ Photo</button>
+  <div class="tabs" id="tabs">
+   <button data-view="front" class="on">Front</button><button data-view="wrap">Wrap</button><button data-view="back">Back</button>
+  </div>
+  <span class="sp"></span>
+  <button id="bWrap" class="warn">⬇ Wrap PNG</button>
+  <button id="bToggle" aria-expanded="false">Controls ▴</button>
+ </div>
+ <div id="panel">
+  <div class="grid">
+   <div><label>Title</label><input type="text" id="title" value="The Valley of Echoes"></div>
+   <div><label>Author</label><input type="text" id="author" value="Andy Lyon"></div>
+   <div><label>Subtitle / tagline</label><input type="text" id="subtitle" value="A novel of the windward coast"></div>
+   <div><label>Genre style</label><select id="genre">
+     <option value="literary">Literary Fiction</option><option value="fantasy">Fantasy</option>
+     <option value="scifi">Science Fiction</option><option value="mystery">Mystery / Thriller</option>
+     <option value="romance">Romance</option><option value="nonfiction">Nonfiction</option>
+     <option value="kids">Children's</option><option value="pacific">Hawaiʻi / Pacific</option></select></div>
+   <div><label>Art treatment</label><select id="treat">
+     <option value="photo">Photo full-bleed</option><option value="duotone">Duotone</option>
+     <option value="band">Photo band + color field</option><option value="generated">Generated scene (no photo)</option></select></div>
+   <div><label>Pages (spine width) <output id="oPages"></output></label><input type="range" id="pages" min="60" max="900" step="10" value="320"></div>
+   <div><label>Photo darken <output id="oDark"></output></label><input type="range" id="dark" min="0" max="80" step="2" value="34"></div>
+   <div><label>Accent color</label><input type="color" id="accent" value="#ffaa00"></div>
+   <div><label>ISBN (barcode)</label><input type="text" id="isbn" value="978-1-23456-789-0"></div>
+   <div><label>Price</label><input type="text" id="price" value="$18.95"></div>
+   <div><label>Publisher mark</label><input type="text" id="publisher" value="SABERTOOTH PRESS"></div>
+  </div>
+  <div style="margin-top:10px"><label>Back-cover blurb</label>
+  <textarea id="blurb">When the trade winds shift over the Koʻolau, a tour guide who knows every ridge by heart hears something in the valley that was never meant to be found. A story of place, memory, and the echoes we carry home.</textarea></div>
+  <div style="margin-top:8px"><label>Praise quote</label>
+  <input type="text" id="quote" value="“Luminous — a love letter to the windward side.” — Island Review"></div>
+  <div class="row">
+   <button id="bFront">⬇ Front PNG</button><button id="bSpine">⬇ Spine PNG</button><button id="bBack">⬇ Back PNG</button>
+   <button id="bAll" class="warn">⬇ All four</button><button id="bShuffle">🎲 Shuffle style</button><button id="bSample">Sample book</button>
+   <span class="mono" id="info"></span>
+  </div>
+  <p class="mono" style="margin:8px 0 0;line-height:1.6">Front/back export at 1200×1800 (6×9 in @200dpi). Spine width follows page count (~0.0025 in/page). Wrap = back + spine + front in one print-ready PNG. The Beast's Library covers, generalized. All on-device.</p>
+ </div>
+</div>
+<input type="file" id="file" accept="image/*" hidden>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const FW=1200,FH=1800;
+let photo=null,view="front";
+const GENRES={
+ literary:{bg:"#f3ead8",ink:"#22303a",accent:"#b3543f",font:"'Playfair Display',Georgia,serif",caps:false,align:"left",rule:true},
+ fantasy:{bg:"#171233",ink:"#f2e6c8",accent:"#d9a441",font:"Cinzel,Georgia,serif",caps:true,align:"center",rule:true},
+ scifi:{bg:"#050911",ink:"#dff6ff",accent:"#00f0ff",font:"Orbitron,sans-serif",caps:true,align:"left",rule:false},
+ mystery:{bg:"#101114",ink:"#f2f2ee",accent:"#e03a2f",font:"'Arial Narrow',Arial,sans-serif",caps:true,align:"left",rule:false},
+ romance:{bg:"#f7e3e0",ink:"#5b2a35",accent:"#c95d7b",font:"'Playfair Display',Georgia,serif",caps:false,align:"center",rule:true},
+ nonfiction:{bg:"#ffffff",ink:"#16222c",accent:"#ffaa00",font:"Rajdhani,Arial,sans-serif",caps:true,align:"left",rule:true},
+ kids:{bg:"#8ed8f2",ink:"#173a5e",accent:"#ff7a3c",font:"'Comic Sans MS','Chalkboard SE',sans-serif",caps:false,align:"center",rule:false},
+ pacific:{bg:"#0b3d4a",ink:"#fdf6e3",accent:"#ffb84d",font:"'Playfair Display',Georgia,serif",caps:false,align:"center",rule:true}};
+function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",3400)}
+function cfg(){const g=GENRES[$("genre").value];return{...g,genre:$("genre").value,
+ title:$("title").value||"Untitled",author:$("author").value||"Anonymous",subtitle:$("subtitle").value,
+ blurb:$("blurb").value,quote:$("quote").value,isbn:$("isbn").value,price:$("price").value,
+ publisher:$("publisher").value,pages:+$("pages").value,dark:+$("dark").value/100,treat:$("treat").value,
+ accent:$("accent").value}}
+function spineW(pages){return Math.max(48,Math.round(pages*0.0025*200))} // inches->px@200dpi
+function wrapText(x,text,maxW){const words=text.split(/\s+/),lines=[];let cur="";
+ for(const w of words){const t=cur?cur+" "+w:w;if(x.measureText(t).width>maxW&&cur){lines.push(cur);cur=w}else cur=t}
+ if(cur)lines.push(cur);return lines}
+function coverFit(x,img,dx,dy,dw,dh){const s=Math.max(dw/img.width,dh/img.height);
+ const sw=dw/s,sh=dh/s;x.drawImage(img,(img.width-sw)/2,(img.height-sh)/2,sw,sh,dx,dy,dw,dh)}
+function generatedScene(x,c,W,H,seedText){
+ // deterministic scene from title: gradient sky, sun/moon, ridge layers, stars for dark genres
+ let seed=0;for(const ch of seedText)seed=(seed*31+ch.charCodeAt(0))>>>0;
+ const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+ const dark=["scifi","fantasy","mystery","pacific"].includes(c.genre);
+ const g=x.createLinearGradient(0,0,0,H);
+ if(dark){g.addColorStop(0,"#050911");g.addColorStop(.55,c.bg);g.addColorStop(1,"#000")}
+ else{g.addColorStop(0,c.bg);g.addColorStop(.6,c.accent);g.addColorStop(1,c.bg)}
+ x.fillStyle=g;x.fillRect(0,0,W,H);
+ if(dark){x.fillStyle="rgba(255,255,255,.85)";for(let i=0;i<220;i++){x.globalAlpha=.25+rnd()*.75;x.fillRect(rnd()*W,rnd()*H*.6,2.4,2.4)}x.globalAlpha=1}
+ const sx=W*(.25+rnd()*.5),sy=H*(.2+rnd()*.2),sr=W*.11;
+ const rg=x.createRadialGradient(sx,sy,0,sx,sy,sr*3.2);
+ rg.addColorStop(0,c.accent);rg.addColorStop(.28,c.accent+"cc");rg.addColorStop(1,"transparent");
+ x.fillStyle=rg;x.fillRect(sx-sr*3.2,sy-sr*3.2,sr*6.4,sr*6.4);
+ x.beginPath();x.arc(sx,sy,sr,0,7);x.fillStyle=dark?"#f4f0dd":c.accent;x.fill();
+ for(let layer=0;layer<4;layer++){const base=H*(.52+layer*.13),amp=H*(.05+layer*.02);
+  x.beginPath();x.moveTo(0,H);
+  for(let px=0;px<=W;px+=24){const y=base-Math.abs(Math.sin(px/W*5.2+layer*1.7+rnd()*.4))*amp-rnd()*amp*.35;x.lineTo(px,y)}
+  x.lineTo(W,H);x.closePath();
+  x.fillStyle=dark?`rgba(${6+layer*7},${16+layer*10},${26+layer*12},.92)`:`rgba(23,58,60,${.34+layer*.18})`;x.fill()}
+}
+function artLayer(x,c,W,H){
+ if(c.treat==="generated"||!photo){generatedScene(x,c,W,H,c.title);return}
+ if(c.treat==="band"){x.fillStyle=c.bg;x.fillRect(0,0,W,H);
+   coverFit(x,photo,0,H*.30,W,H*.42);
+   x.fillStyle=c.accent;x.fillRect(0,H*.30-8,W,8);x.fillRect(0,H*.72,W,8);return}
+ coverFit(x,photo,0,0,W,H);
+ if(c.treat==="duotone"){ // map luminance between bg and accent-ish ink
+   const id=x.getImageData(0,0,W,H),d=id.data;
+   const hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+   const lo=hex(c.bg.startsWith("#")?c.bg:"#101820"),hi=[245,240,225];
+   for(let i=0;i<d.length;i+=4){const L=(d[i]*.299+d[i+1]*.587+d[i+2]*.114)/255;
+     d[i]=lo[0]+(hi[0]-lo[0])*L;d[i+1]=lo[1]+(hi[1]-lo[1])*L;d[i+2]=lo[2]+(hi[2]-lo[2])*L}
+   x.putImageData(id,0,0)}
+ // darken for text legibility (top + bottom scrims)
+ const g=x.createLinearGradient(0,0,0,H);
+ g.addColorStop(0,`rgba(0,0,0,${c.dark})`);g.addColorStop(.38,"rgba(0,0,0,0)");
+ g.addColorStop(.68,"rgba(0,0,0,0)");g.addColorStop(1,`rgba(0,0,0,${Math.min(.92,c.dark+.22)})`);
+ x.fillStyle=g;x.fillRect(0,0,W,H);
+}
+function textInk(c){return (c.treat==="photo"||c.treat==="duotone"||c.treat==="generated"&&["scifi","fantasy","mystery","pacific"].includes(c.genre)||!photo&&["scifi","fantasy","mystery","pacific"].includes(c.genre))?"#ffffff":c.ink}
+function drawFront(){
+ const c=cfg(),cv=document.createElement("canvas");cv.width=FW;cv.height=FH;const x=cv.getContext("2d");
+ artLayer(x,c,FW,FH);
+ const ink=textInk(c),center=c.align==="center",tx=center?FW/2:96;
+ x.textAlign=center?"center":"left";x.fillStyle=ink;
+ x.shadowColor="rgba(0,0,0,.45)";x.shadowBlur=(c.treat==="band")?0:16;
+ // genre kicker
+ x.font="600 34px 'Share Tech Mono',monospace";x.fillStyle=c.accent;
+ x.fillText(($("genre").selectedOptions[0].textContent||"").toUpperCase(),tx,120);
+ // title auto-fit
+ const title=c.caps?c.title.toUpperCase():c.title;
+ let size=118;x.font=`800 ${size}px ${c.font}`;
+ while(size>44&&wrapText(x,title,FW-190).length>3){size-=6;x.font=`800 ${size}px ${c.font}`}
+ const lines=wrapText(x,title,FW-190);let y=210;
+ x.fillStyle=ink;for(const ln of lines){y+=size*1.04;x.fillText(ln,tx,y)}
+ if(c.rule){x.shadowBlur=0;x.fillStyle=c.accent;const rw=210;
+   x.fillRect(center?FW/2-rw/2:96,y+34,rw,6)}
+ if(c.subtitle){x.font=`italic 600 44px ${c.font}`;x.fillStyle=ink;x.globalAlpha=.92;
+   wrapText(x,c.subtitle,FW-220).forEach((ln,i)=>x.fillText(ln,tx,y+118+i*54));x.globalAlpha=1}
+ // author bottom
+ x.font=`700 58px ${c.font}`;x.fillStyle=ink;
+ x.fillText(c.caps?c.author.toUpperCase():c.author,tx,FH-120);
+ x.font="600 30px 'Share Tech Mono',monospace";x.fillStyle=c.accent;
+ x.fillText(c.publisher.toUpperCase(),tx,FH-64);
+ x.shadowBlur=0;return cv;
+}
+function drawSpine(){
+ const c=cfg(),W=spineW(c.pages),cv=document.createElement("canvas");cv.width=W;cv.height=FH;const x=cv.getContext("2d");
+ x.fillStyle=c.bg;x.fillRect(0,0,W,FH);
+ x.fillStyle=c.accent;x.fillRect(0,0,7,FH);x.fillRect(W-7,0,7,FH);
+ x.save();x.translate(W/2+16,FH-70);x.rotate(-Math.PI/2);x.textAlign="left";
+ const ink=["literary","romance","nonfiction","kids"].includes(c.genre)?c.ink:"#ffffff";
+ x.fillStyle=ink;let size=Math.min(54,W*.52);
+ x.font=`800 ${size}px ${c.font}`;
+ const label=(c.caps?c.title.toUpperCase():c.title)+"   ·   "+c.author.toUpperCase();
+ while(size>20&&x.measureText(label).width>FH-260){size-=3;x.font=`800 ${size}px ${c.font}`}
+ x.fillText(label,0,0);x.restore();
+ // publisher mark at foot
+ x.fillStyle=c.accent;x.beginPath();x.arc(W/2,FH-52,Math.min(26,W*.3),0,7);x.fill();
+ x.fillStyle="#0a0f16";x.font="800 30px Orbitron,sans-serif";x.textAlign="center";
+ x.fillText((c.publisher||"S").trim()[0]||"S",W/2,FH-41);
+ return cv;
+}
+function barcode(x,c,dx,dy,w,h){
+ x.fillStyle="#ffffff";x.fillRect(dx,dy,w,h);
+ const digits=(c.isbn.replace(/\D/g,"")+"0000000000000").slice(0,13);
+ let seed=0;for(const ch of digits)seed=(seed*17+ +ch*7+3)>>>0;
+ const rnd=()=>{seed=(seed*1103515245+12345)>>>0;return seed/4294967296};
+ x.fillStyle="#111";let bx=dx+18;const bw=(w-36)/95;
+ x.fillRect(bx,dy+16,bw*2,h-58);bx+=bw*4;x.fillRect(bx,dy+16,bw*2,h-58);bx+=bw*5;
+ for(let i=0;i<42&&bx<dx+w-30;i++){const run=1+Math.floor(rnd()*3);
+   if(rnd()>.42)x.fillRect(bx,dy+16,bw*run,h-72);bx+=bw*(run+1)}
+ x.font="30px 'Share Tech Mono',monospace";x.textAlign="center";x.fillStyle="#111";
+ x.fillText("ISBN "+c.isbn,dx+w/2,dy+h-30);
+ x.font="700 30px Rajdhani,sans-serif";x.textAlign="right";x.fillText(c.price,dx+w-16,dy+40);
+}
+function drawBack(){
+ const c=cfg(),cv=document.createElement("canvas");cv.width=FW;cv.height=FH;const x=cv.getContext("2d");
+ x.fillStyle=c.bg;x.fillRect(0,0,FW,FH);
+ if(photo&&c.treat!=="generated"){x.globalAlpha=.20;coverFit(x,photo,0,0,FW,FH);x.globalAlpha=1;
+   x.fillStyle=c.bg;x.globalAlpha=.55;x.fillRect(0,0,FW,FH);x.globalAlpha=1}
+ const ink=["literary","romance","nonfiction","kids"].includes(c.genre)?c.ink:"#f2f6f8";
+ x.fillStyle=c.accent;x.fillRect(96,110,180,7);
+ x.textAlign="left";x.fillStyle=ink;
+ x.font=`800 64px ${c.font}`;
+ wrapText(x,c.caps?c.title.toUpperCase():c.title,FW-192).slice(0,3).forEach((ln,i)=>x.fillText(ln,96,205+i*72));
+ let y=205+Math.min(3,wrapText(x,c.title,FW-192).length)*72+56;
+ if(c.quote){x.font=`italic 600 42px ${c.font}`;x.fillStyle=c.accent;
+   wrapText(x,c.quote,FW-192).forEach(ln=>{x.fillText(ln,96,y);y+=56});y+=36}
+ x.font="500 43px Rajdhani,Arial,sans-serif";x.fillStyle=ink;
+ wrapText(x,c.blurb,FW-192).forEach(ln=>{x.fillText(ln,96,y);y+=60});
+ x.font="600 32px 'Share Tech Mono',monospace";x.fillStyle=c.accent;
+ x.fillText(c.author.toUpperCase(),96,FH-330);
+ x.font="500 34px Rajdhani,sans-serif";x.fillStyle=ink;
+ x.fillText(c.publisher,96,FH-282);
+ barcode(x,c,FW-470,FH-300,380,210);
+ return cv;
+}
+function drawWrap(){
+ const c=cfg(),back=drawBack(),spine=drawSpine(),front=drawFront();
+ const cv=document.createElement("canvas");cv.width=FW*2+spine.width;cv.height=FH;const x=cv.getContext("2d");
+ x.drawImage(back,0,0);x.drawImage(spine,FW,0);x.drawImage(front,FW+spine.width,0);
+ return cv;
+}
+function render(){
+ const c=cfg();let src=view==="front"?drawFront():view==="back"?drawBack():drawWrap();
+ const book=$("book");book.width=src.width;book.height=src.height;
+ book.getContext("2d").drawImage(src,0,0);
+ // fit height in stage
+ const stageH=innerHeight-150,stageW=Math.min(innerWidth-24,900);
+ const s=Math.min(stageW/src.width,stageH/src.height);
+ book.style.width=(src.width*s)+"px";book.style.height=(src.height*s)+"px";
+ $("stat").textContent=src.width+"×"+src.height+" · spine "+spineW(c.pages)+"px";
+ $("info").textContent=c.pages+" pages → spine "+(c.pages*0.0025).toFixed(2)+" in";
+ $("oPages").textContent=c.pages;$("oDark").textContent=$("dark").value+"%";
+ return src;
+}
+let deb=null;const queue=()=>{clearTimeout(deb);deb=setTimeout(render,50)};
+["title","author","subtitle","genre","treat","pages","dark","accent","isbn","price","publisher","blurb","quote"]
+ .forEach(id=>$(id).addEventListener("input",()=>{if(id==="genre")$("accent").value=GENRES[$("genre").value].accent;queue()}));
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ view=b.dataset.view;[...$("tabs").children].forEach(t=>t.classList.toggle("on",t===b));render()});
+$("bToggle").onclick=()=>{const h=$("hud");h.classList.toggle("open");
+ $("bToggle").textContent=h.classList.contains("open")?"Controls ▾":"Controls ▴";
+ $("bToggle").setAttribute("aria-expanded",h.classList.contains("open"));setTimeout(render,60)};
+$("bPhoto").onclick=()=>$("file").click();
+$("file").addEventListener("change",e=>{const f=e.target.files[0];if(f)loadPhoto(f)});
+addEventListener("dragover",e=>e.preventDefault());
+addEventListener("drop",e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)loadPhoto(f)});
+addEventListener("paste",e=>{const f=[...(e.clipboardData||{}).files||[]][0];if(f)loadPhoto(f)});
+function loadPhoto(f){const url=URL.createObjectURL(f),img=new Image();
+ img.onload=()=>{photo=img;if($("treat").value==="generated")$("treat").value="photo";
+  toast("Photo loaded — try Duotone or Band treatments");render()};
+ img.onerror=()=>toast("Could not read that image");img.src=url}
+function download(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+function slug(s){return s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"book"}
+function exportOne(kind){const c=cfg(),base=slug(c.title);
+ const map={front:[drawFront,base+"-front.png"],spine:[drawSpine,base+"-spine.png"],
+            back:[drawBack,base+"-back.png"],wrap:[drawWrap,base+"-wrap.png"]};
+ const[fn,name]=map[kind];const cv=fn();
+ return new Promise(res=>cv.toBlob(b=>{download(b,name);toast(name+" · "+cv.width+"×"+cv.height);res({name,w:cv.width,h:cv.height})},"image/png"))}
+$("bFront").onclick=()=>exportOne("front");$("bSpine").onclick=()=>exportOne("spine");
+$("bBack").onclick=()=>exportOne("back");$("bWrap").onclick=()=>exportOne("wrap");
+$("bAll").onclick=async()=>{for(const k of["front","spine","back","wrap"]){await exportOne(k);await new Promise(r=>setTimeout(r,320))}};
+const SAMPLES=[
+ {title:"The Valley of Echoes",author:"Andy Lyon",subtitle:"A novel of the windward coast",genre:"literary"},
+ {title:"STARFALL PROTOCOL",author:"A. Lyon",subtitle:"First contact was only the beginning",genre:"scifi"},
+ {title:"The Koʻolau Crown",author:"Andy Lyon",subtitle:"Book One of the Ridge Wars",genre:"fantasy"},
+ {title:"Secret Island",author:"Andy Lyon",subtitle:"A Kāneʻohe Bay mystery",genre:"mystery"},
+ {title:"Honu and the Moon",author:"Andy Lyon",subtitle:"A bedtime voyage",genre:"kids"},
+ {title:"Trade Winds",author:"Andy Lyon",subtitle:"Stories from the Pacific",genre:"pacific"}];
+let sampleI=0;
+$("bSample").onclick=()=>{sampleI=(sampleI+1)%SAMPLES.length;const s=SAMPLES[sampleI];
+ $("title").value=s.title;$("author").value=s.author;$("subtitle").value=s.subtitle;
+ $("genre").value=s.genre;$("accent").value=GENRES[s.genre].accent;render();toast("Sample: "+s.title)};
+$("bShuffle").onclick=()=>{const keys=Object.keys(GENRES),g=keys[Math.floor(Math.random()*keys.length)];
+ $("genre").value=g;$("accent").value=GENRES[g].accent;
+ $("treat").value=["photo","duotone","band","generated"][Math.floor(Math.random()*4)];
+ if(!photo&&$("treat").value!=="generated")$("treat").value="generated";
+ render();toast("Style: "+$("genre").selectedOptions[0].textContent+" · "+$("treat").value)};
+addEventListener("resize",render);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(render);
+render();
+window.__book={cfg,drawFront,drawSpine,drawBack,drawWrap,spineW,render,GENRES,
+ setPhoto(img){photo=img;render()},get view(){return view},setView(v){view=v;render()}};
+</script></body></html>
