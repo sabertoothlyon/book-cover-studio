@@ -197,9 +197,9 @@ function barcode(x,c,dx,dy,w,h){
  let seed=0;for(const ch of digits)seed=(seed*17+ +ch*7+3)>>>0;
  const rnd=()=>{seed=(seed*1103515245+12345)>>>0;return seed/4294967296};
  x.fillStyle="#111";let bx=dx+18;const bw=(w-36)/95;
- x.fillRect(bx,dy+16,bw*2,h-58);bx+=bw*4;x.fillRect(bx,dy+16,bw*2,h-58);bx+=bw*5;
+ x.fillRect(bx,dy+56,bw*2,h-98);bx+=bw*4;x.fillRect(bx,dy+56,bw*2,h-98);bx+=bw*5;
  for(let i=0;i<42&&bx<dx+w-30;i++){const run=1+Math.floor(rnd()*3);
-   if(rnd()>.42)x.fillRect(bx,dy+16,bw*run,h-72);bx+=bw*(run+1)}
+   if(rnd()>.42)x.fillRect(bx,dy+56,bw*run,h-112);bx+=bw*(run+1)}
  x.font="30px 'Share Tech Mono',monospace";x.textAlign="center";x.fillStyle="#111";
  x.fillText("ISBN "+c.isbn,dx+w/2,dy+h-30);
  x.font="700 30px Rajdhani,sans-serif";x.textAlign="right";x.fillText(c.price,dx+w-16,dy+40);
